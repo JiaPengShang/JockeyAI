@@ -76,31 +76,31 @@ pip install streamlit==1.28.1 plotly==5.17.0 openai==1.3.7 pillow==10.0.1 reques
 
 ### 4. Configure API Key
 
-**重要：请使用环境变量设置API密钥，不要硬编码在代码中！**
+**Important: provide the API key through an environment variable. Never hard-code it in source files.**
 
-#### 方法一：使用设置助手（推荐）
+#### Option 1: setup helper (recommended)
 ```bash
 python setup_env.py
 ```
 
-#### 方法二：手动设置
-创建 `.env` 文件并添加：
+#### Option 2: manual setup
+Create a `.env` file containing:
 ```
 OPENAI_API_KEY=your-api-key-here
 ```
 
-或者设置环境变量：
+Or export it in your shell:
 ```bash
 export OPENAI_API_KEY="your-api-key-here"
 ```
 
-详细设置说明请参考 [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md)
+See [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md) for details.
 
 ## 🚀 Daily Usage Commands
 
 ### Startup Commands (Copy and Paste)
 ```bash
-cd /Users/shangjiapeng/Desktop/MasseyUniversity/159333_Programming_Project/JockeyInsight
+cd JockeyAI
 conda activate jockey_insight
 streamlit run app.py
 ```
