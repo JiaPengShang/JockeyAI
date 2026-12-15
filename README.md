@@ -1,244 +1,101 @@
-# 🏇 Jockey Nutrition AI - AI-Driven Food Choice and Weight Management System
+# Jockey Nutrition AI
 
-## Project Introduction
+A Streamlit application that turns jockeys' handwritten food diaries and meal photos into structured nutrition data. Jockeys have to hold a tight racing weight, and their diaries are kept on paper, so the app reads the scans with an OpenAI vision model and summarises what was eaten.
 
-This is an AI-driven nutrition analysis system specifically designed for jockeys, combining OCR text recognition, machine learning food classification, nutrition analysis, and visualization functions. The system provides a ChatGPT-like interactive interface that supports image and text input, offering personalized nutrition advice for jockeys.
+## Features
 
-## 🚀 Main Features
+**Diary PDF analysis**
 
-### 1. 📷 Image Recognition Analysis
-- Use ChatGPT API for OCR text recognition
-- Automatically identify nutritional content in food images
-- Support multiple image formats (PNG, JPG, JPEG)
+1. You upload a scanned, multi-page food diary.
+2. Each page is rendered to an image with PyMuPDF. *Standard* mode uses a 1.5–2× scale; *Fast* mode uses 1.0–1.2× to cut latency on large files.
+3. The page is transcribed by `gpt-4o-mini`, falling back to `gpt-4o`.
+4. The transcript is parsed into a fixed JSON schema: food name, category, quantity, calories, protein, carbohydrate and fat.
 
-### 2. 💬 Smart Text Analysis
-- ChatGPT-like conversation interface
-- Natural language processing for food information
-- Real-time nutrition analysis and recommendations
+The results appear in five tabs:
 
-### 3. 📊 Nutrition Analysis
-- Nutritional component pie charts
-- Food classification distribution charts
-- Nutrition target comparison analysis
-- Radar charts showing nutritional balance
+* Page text
+* A per-food table
+* Nutrient totals
+* A category distribution chart (Plotly)
+* A dietary-advice summary
 
-### 4. 📈 Trend Analysis
-- Nutrition intake trend charts
-- Calorie timeline
-- BMI change tracking
-- Nutrition heat maps
+**Meal photo recognition**
 
-### 5. ⚙️ Personalized Settings
-- Custom nutrition goals
-- BMI calculation and weight management
-- Jockey-specific recommendations
+1. You upload a PNG or JPEG of a meal or food label.
+2. The vision model lists the foods.
+3. Each food is categorised by a local TF-IDF + random-forest classifier and matched against a built-in per-100 g nutrient table to produce totals.
 
-## 🛠️ Technical Architecture
+**Key entry and BMI**
 
-### Core Modules
-- **OCR Processor** (`ocr_processor.py`): Use ChatGPT API for text recognition
-- **Food Classifier** (`food_classifier.py`): Machine learning model for food classification
-- **Nutrition Analyzer** (`nutrition_analyzer.py`): Nutrition calculation and recommendation generation
-- **Visualizer** (`visualization.py`): Chart generation and data analysis
+* The API key can be pasted into a field at the top of the page at runtime.
+* The sidebar has a BMI calculator.
 
-### Technology Stack
-- **Frontend**: Streamlit (Apple-like minimalist design)
-- **AI/ML**: OpenAI GPT-4, Scikit-learn
-- **Data Processing**: Pandas, NumPy
-- **Visualization**: Plotly, Matplotlib
-- **Image Processing**: Pillow
+Nutrient values from the diary pipeline are model estimates, not database lookups. Treat them as approximate guidance, not dietary advice.
 
-## 📦 Installation and Running
+## Architecture
 
-### Prerequisites
+```
+Streamlit UI (app.py)
+ ├─ pdf_processor.py      PDF → page images (PyMuPDF) → OCR → food JSON → totals, categories, advice
+ ├─ ocr_processor.py      OpenAI vision calls (gpt-4o-mini, fallback gpt-4o) and the food-extraction prompt
+ ├─ food_classifier.py    TF-IDF + RandomForest food → nutrient-category classifier (cached in food_classifier_model.pkl)
+ ├─ nutrition_analyzer.py meal totals and goal comparison
+ └─ visualization.py      Plotly charts (pies, category bars, comparisons)
+
+diary_extractor.py        batch pipeline: diary PDF → OCR → model-assisted cleaning → structured JSON
+config.py                 API key loading (.env), food categories, nutrition goal profiles
+```
+
+**Stack:**
+
+* Python
+* Streamlit
+* OpenAI API (vision)
+* PyMuPDF
+* scikit-learn
+* pandas
+* Plotly
+
+## Getting Started
+
+Requires Python 3.9+ (developed on 3.11 and 3.13) and an OpenAI API key with access to `gpt-4o-mini`.
+
 ```bash
-Python 3.8+
-Miniconda or Anaconda
-```
-
-### 1. Clone the Repository
-```bash
-git clone <repository-url>
-cd JockeyInsight
-```
-
-### 2. Create and Activate Conda Environment
-```bash
-conda create -n jockey_insight python=3.11 -y
-conda activate jockey_insight
-```
-
-### 3. Install Dependencies
-```bash
-conda install pandas numpy matplotlib seaborn scikit-learn -y
-pip install streamlit==1.28.1 plotly==5.17.0 openai==1.3.7 pillow==10.0.1 requests==2.31.0 python-dotenv==1.0.0 openpyxl==3.1.2 xlrd==2.0.1 plotly-express==0.4.1 streamlit-option-menu==0.3.6 streamlit-aggrid==0.3.4 streamlit-plotly-events==0.0.6
-```
-
-### 4. Configure API Key
-
-**Important: provide the API key through an environment variable. Never hard-code it in source files.**
-
-#### Option 1: setup helper (recommended)
-```bash
-python setup_env.py
-```
-
-#### Option 2: manual setup
-Create a `.env` file containing:
-```
-OPENAI_API_KEY=your-api-key-here
-```
-
-Or export it in your shell:
-```bash
-export OPENAI_API_KEY="your-api-key-here"
-```
-
-See [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md) for details.
-
-## 🚀 Daily Usage Commands
-
-### Startup Commands (Copy and Paste)
-```bash
+git clone https://github.com/JiaPengShang/JockeyAI.git
 cd JockeyAI
-conda activate jockey_insight
-streamlit run app.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-### Alternative One-Line Startup
+Provide the API key in one of three ways:
+
 ```bash
-conda activate jockey_insight && streamlit run app.py
+python setup_env.py                 # writes OPENAI_API_KEY to .env
+# or
+export OPENAI_API_KEY="sk-..."      # environment variable
 ```
 
-### Shutdown Commands
+or paste it into the key field at the top of the app. `.env` is git-ignored, so never commit keys to source files.
+
+Run the app:
+
 ```bash
-Ctrl + C
+streamlit run app.py                # http://localhost:8501
 ```
 
-### Force Shutdown (if Ctrl+C doesn't work)
-```bash
-pkill -f streamlit
-```
+`python run_app.py` installs the requirements and starts the server on port 8501 in one step. `python test_system.py` smoke-checks the configuration, classifier and analyzer modules.
 
-### Verify Application Status
-```bash
-ps aux | grep streamlit
-```
+## Project Structure
 
-### Access URLs
-- Local: http://localhost:8501
-- Network: http://10.1.41.46:8501
-
-## 🎯 Usage Guide
-
-### Image Recognition
-1. Upload a food image
-2. Click "Start Recognition"
-3. View OCR recognition results and nutrition analysis
-
-### Text Analysis
-1. Enter food information in the chat interface
-2. System automatically analyzes nutritional content
-3. Get personalized recommendations
-
-### Nutrition Analysis
-1. View nutritional component distribution
-2. Compare with nutrition targets
-3. Analyze nutritional balance
-
-## 🏇 Jockey-Specific Features
-
-### Weight Management
-- BMI calculation and classification
-- Lightweight weight recommendations
-- Pre-race nutrition strategies
-
-### Nutrition Goals
-- Weight Management Mode: 2000 kcal/day
-- Energy Boost Mode: 2500 kcal/day
-- Protein Focus: 120-150g/day
-
-### Special Recommendations
-- Avoid high-fat foods before races
-- Maintain adequate water intake
-- Meal distribution strategies
-
-## 📊 Data Visualization
-
-The system provides multiple chart types:
-- **Pie Charts**: Nutritional component distribution
-- **Bar Charts**: Food classification statistics
-- **Radar Charts**: Nutritional balance analysis
-- **Trend Charts**: Nutrition intake changes
-- **Heat Maps**: Weekly nutrition patterns
-
-## 🔧 Custom Configuration
-
-### Food Classification
-Modify `FOOD_CATEGORIES` in `config.py`:
-```python
-FOOD_CATEGORIES = {
-    "Protein": ["chicken", "beef", "fish", ...],
-    "Carbohydrates": ["rice", "bread", "noodles", ...],
-    # More categories...
-}
-```
-
-### Nutrition Targets
-Modify target values in `NUTRITION_TARGETS`:
-```python
-NUTRITION_TARGETS = {
-    "Weight Management": {
-        "Calories": {"target": 2000, "unit": "kcal/day"},
-        # More nutrients...
-    }
-}
-```
-
-## 🤖 AI Features Explained
-
-### OCR Recognition
-- Uses GPT-4 Vision model
-- Supports Chinese and English recognition
-- Automatically extracts food and nutrition information
-
-### Food Classification
-- Based on TF-IDF vectorization
-- Random Forest classifier
-- Confidence assessment
-
-### Nutrition Analysis
-- Nutritional component database
-- Target comparison analysis
-- Personalized recommendation generation
-
-## 📈 Performance Optimization
-
-- Model caching mechanism
-- Asynchronous processing
-- Responsive design
-- Memory optimization
-
-## 🔒 Security Considerations
-
-- Secure API key storage
-- Data privacy protection
-- Input validation
-- Error handling
-
-## 🚀 Future Plans
-
--  Mobile application
--  More food databases
--  Real-time nutrition tracking
--  Social features
--  Professional nutritionist integration
-
-## 📞 Technical Support
-
-For questions or suggestions, please contact the development team.
-
----
-
-**Note**: This system is for nutritional reference only. Please consult a professional nutritionist for specific dietary advice.
-
+| File | Purpose |
+|---|---|
+| `app.py` | Streamlit pages: PDF analysis, image recognition, settings |
+| `pdf_processor.py` | Page rendering, per-page OCR and food analysis, aggregation |
+| `ocr_processor.py` | OpenAI vision client and prompts |
+| `food_classifier.py` | Food-category classifier and reference nutrient table |
+| `nutrition_analyzer.py` | Meal totals and comparison with goal profiles |
+| `visualization.py` | Plotly chart builders |
+| `diary_extractor.py` | Batch diary-to-JSON extraction |
+| `config.py` | Settings, food categories, goal profiles |
+| `setup_env.py`, `run_app.py`, `test_system.py` | Setup, launch and smoke-test helpers |
