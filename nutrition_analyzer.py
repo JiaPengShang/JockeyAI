@@ -51,14 +51,22 @@ class NutritionAnalyzer:
             "total_nutrition": total_nutrition
         }
     
+    # Target names in NUTRITION_TARGETS and the keys used in nutrition totals
+    TARGET_KEYS = {"Calories": "calories", "Protein": "protein", "Carbohydrates": "carbs", "Fat": "fat", "Fiber": "fiber"}
+
     def compare_with_targets(self, nutrition_data, target_type="Weight Management"):
-        """Compare with target nutrition"""
+        """Compare with target nutrition.
+
+        nutrition_data may use the totals' keys (calories, protein, carbs, fat, fiber)
+        or the target names (Calories, Protein, ...).
+        """
         targets = self.nutrition_targets.get(target_type, self.nutrition_targets["Weight Management"])
         
         comparison = {}
         for nutrient, target_info in targets.items():
-            if nutrient in nutrition_data:
-                actual = nutrition_data[nutrient]
+            key = self.TARGET_KEYS.get(nutrient, nutrient)
+            actual = nutrition_data.get(key, nutrition_data.get(nutrient))
+            if actual is not None:
                 target = target_info["target"]
                 unit = target_info["unit"]
                 

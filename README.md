@@ -49,6 +49,11 @@ Jockeys ride at a fixed weight, so the targets and advice aim to hold weight dow
 | Weight Management | 2000 kcal | 120 g | 200 g | 60 g | 25 g |
 | Energy Boost | 2500 kcal | 150 g | 300 g | 80 g | 30 g |
 
+**Target comparison**
+
+* Photo and text analysis show each meal as a share of the chosen profile's daily targets.
+* Diary analysis asks how many days the diary covers and compares the daily average with the targets. Each nutrient is marked normal (80–120 % of the target), insufficient (below) or excessive (above), and each one outside the range gets a recommendation.
+
 **Weight**
 
 * The sidebar calculates BMI from weight and height and labels it: underweight below 18.5, normal below 24, overweight below 28, obese above that.
@@ -57,7 +62,7 @@ Jockeys ride at a fixed weight, so the targets and advice aim to hold weight dow
 **Diet advice**
 
 * The diary advice tab checks each macronutrient's share of total energy: protein 10–35 %, fat 15–35 %, carbohydrate 40–65 %. It also reports food variety and the mix of food categories.
-* `nutrition_analyzer.py` adds jockey-specific recommendations: control total calories, keep protein up to maintain muscle, avoid high-fat food before races, stay hydrated, and eat smaller meals rather than one large one.
+* The diary page also lists jockey-specific advice: control total calories, keep protein up to maintain muscle, avoid high-fat food before races, stay hydrated, and eat smaller meals rather than one large one.
 
 ## Architecture
 

@@ -189,21 +189,59 @@ def main():
         if not api_ready:
             st.warning("Please set a valid OpenAI API Key at the top to use this feature.")
             return
-        show_pdf_analysis(components)
+        show_pdf_analysis(components, target_type)
     elif page == "📷 Image Recognition":
         if not api_ready:
             st.warning("Please set a valid OpenAI API Key at the top to use this feature.")
             return
-        show_image_recognition(components)
+        show_image_recognition(components, target_type)
     elif page == "💬 Text Analysis":
         if not api_ready:
             st.warning("Please set a valid OpenAI API Key at the top to use this feature.")
             return
-        show_text_analysis(components)
+        show_text_analysis(components, target_type)
     elif page == "⚙️ Settings":
         show_settings()
 
-def show_image_recognition(components):
+def show_target_comparison(components, totals, target_type, days=None):
+    """Compare intake with the daily targets of the goal chosen in the sidebar.
+
+    days=None: a single meal, shown as a share of each daily target.
+    days=N: a diary covering N days; the daily average is compared with the
+    targets and gets a status and recommendations.
+    """
+    analyzer = components["analyzer"]
+    if days:
+        totals = {k: v / days for k, v in totals.items() if isinstance(v, (int, float))}
+    comparison = analyzer.compare_with_targets(totals, target_type)
+    if not comparison:
+        return
+
+    title = "Share of Daily Targets" if not days else "Daily Average vs Targets"
+    st.subheader(f"{title} ({target_type})")
+    rows = []
+    for nutrient, data in comparison.items():
+        unit = data["unit"].split("/")[0]
+        row = {
+            "Nutrient": nutrient,
+            "Intake": f"{data['actual']:.0f} {unit}",
+            "Daily target": f"{data['target']} {unit}",
+            "% of target": f"{data['percentage']:.0f}%",
+        }
+        if days:
+            row["Status"] = data["status"]
+        rows.append(row)
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+    if days:
+        advice = analyzer.generate_recommendations({"total_nutrition": totals}, target_type)
+        for line in advice["general_recommendations"]:
+            st.write(f"• {line}")
+        with st.expander("Jockey-specific advice"):
+            for line in advice["jockey_specific_recommendations"]:
+                st.write(f"• {line}")
+
+def show_image_recognition(components, target_type="Weight Management"):
     """Image recognition page"""
     st.markdown('<h1 class="main-header">📷 Image Recognition Analysis</h1>', unsafe_allow_html=True)
     
@@ -258,12 +296,13 @@ def show_image_recognition(components):
                                     st.metric("Carbs", f"{totals.get('carbs', 0):.1f} g")
                                 with col4:
                                     st.metric("Fat", f"{totals.get('fat', 0):.1f} g")
+                                show_target_comparison(components, totals, target_type)
                         except Exception as e:
                             st.error(f"Nutrition analysis failed: {e}")
                     else:
                         st.warning("Unable to parse food analysis results")
 
-def show_text_analysis(components):
+def show_text_analysis(components, target_type="Weight Management"):
     """Text analysis page"""
     st.markdown('<h1 class="main-header">💬 Text Analysis</h1>', unsafe_allow_html=True)
     
@@ -317,8 +356,10 @@ def show_text_analysis(components):
         if components["visualizer"] and any(macros.values()):
             fig = components["visualizer"].create_nutrition_pie_chart(macros)
             st.plotly_chart(fig, use_container_width=True)
+        
+        show_target_comparison(components, totals, target_type)
 
-def show_pdf_analysis(components):
+def show_pdf_analysis(components, target_type="Weight Management"):
     """PDF analysis page"""
     st.markdown('<h1 class="main-header">📄 PDF Analysis</h1>', unsafe_allow_html=True)
     
@@ -369,8 +410,15 @@ def show_pdf_analysis(components):
                 help="Fast Mode: Reduces image quality to improve processing speed"
             )
         with col2:
-            if file_size_mb > 5:
-                st.info("💡 Large files recommended to use Fast Mode")
+            diary_days = st.number_input(
+                "Days covered by the diary",
+                min_value=1,
+                max_value=366,
+                value=1,
+                help="Used to turn the diary totals into a daily average for the target comparison"
+            )
+        if file_size_mb > 5:
+            st.info("💡 Large files recommended to use Fast Mode")
         
         # Process button
         if st.button("Start PDF Analysis", type="primary"):
@@ -479,6 +527,8 @@ def show_pdf_analysis(components):
                         }
                         fig = components["visualizer"].create_nutrition_pie_chart(nutrition_data)
                         st.plotly_chart(fig, use_container_width=True)
+                    
+                    show_target_comparison(components, total_nutrition, target_type, days=diary_days)
                 
                 with tab4:
                     st.subheader("🥧 Food Category Distribution")
