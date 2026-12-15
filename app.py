@@ -251,13 +251,13 @@ def show_image_recognition(components):
                                 st.subheader("Nutrition Analysis")
                                 col1, col2, col3, col4 = st.columns(4)
                                 with col1:
-                                    st.metric("Calories", f"{totals.get('calories', 0)} kcal")
+                                    st.metric("Calories", f"{totals.get('calories', 0):.0f} kcal")
                                 with col2:
-                                    st.metric("Protein", f"{totals.get('protein', 0)} g")
+                                    st.metric("Protein", f"{totals.get('protein', 0):.1f} g")
                                 with col3:
-                                    st.metric("Carbs", f"{totals.get('carbs', 0)} g")
+                                    st.metric("Carbs", f"{totals.get('carbs', 0):.1f} g")
                                 with col4:
-                                    st.metric("Fat", f"{totals.get('fat', 0)} g")
+                                    st.metric("Fat", f"{totals.get('fat', 0):.1f} g")
                         except Exception as e:
                             st.error(f"Nutrition analysis failed: {e}")
                     else:
@@ -275,39 +275,48 @@ def show_text_analysis(components):
     )
     
     if st.button("Analyze Text", type="primary"):
-        if text_input.strip():
-            with st.spinner("Analyzing text..."):
-                # Food classification
-                food_items = components["classifier"].classify_food(text_input)
-                
-                if food_items:
-                    st.subheader("Detected Food Items")
-                    for food in food_items:
-                        st.write(f"• {food}")
-                    
-                    # Nutrition analysis
-                    nutrition_data = components["analyzer"].analyze_nutrition(food_items)
-                    
-                    if nutrition_data:
-                        st.subheader("Nutrition Analysis")
-                        col1, col2, col3, col4 = st.columns(4)
-                        with col1:
-                            st.metric("Calories", f"{nutrition_data.get('calories', 0)} kcal")
-                        with col2:
-                            st.metric("Protein", f"{nutrition_data.get('protein', 0)}g")
-                        with col3:
-                            st.metric("Carbs", f"{nutrition_data.get('carbs', 0)}g")
-                        with col4:
-                            st.metric("Fat", f"{nutrition_data.get('fat', 0)}g")
-                        
-                        # Visualization
-                        if components["visualizer"]:
-                            fig = components["visualizer"].create_nutrition_chart(nutrition_data)
-                            st.plotly_chart(fig, use_container_width=True)
-                else:
-                    st.warning("No food items detected in the text")
-        else:
+        if not text_input.strip():
             st.warning("Please enter some text to analyze")
+            return
+        
+        # Extract food items with the same model prompt used for images and PDFs
+        with st.spinner("Analyzing text..."):
+            food_analysis = components["ocr"].analyze_food_content(text_input, language="en")
+        
+        food_data = safe_parse_json(food_analysis)
+        foods = food_data.get("foods") if isinstance(food_data, dict) else None
+        if not foods:
+            st.warning("No food items detected in the text")
+            return
+        
+        st.subheader("Detected Food Items")
+        for food in foods:
+            st.write(f"• {food.get('name', '')} - {food.get('category', '')}")
+        
+        # Nutrition analysis
+        try:
+            nutrition_result = components["analyzer"].analyze_meal(foods)
+        except Exception as e:
+            st.error(f"Nutrition analysis failed: {e}")
+            return
+        
+        totals = nutrition_result.get("total_nutrition", {})
+        st.subheader("Nutrition Analysis")
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Calories", f"{totals.get('calories', 0):.0f} kcal")
+        with col2:
+            st.metric("Protein", f"{totals.get('protein', 0):.1f} g")
+        with col3:
+            st.metric("Carbs", f"{totals.get('carbs', 0):.1f} g")
+        with col4:
+            st.metric("Fat", f"{totals.get('fat', 0):.1f} g")
+        
+        # Macronutrient split
+        macros = {name.capitalize(): totals.get(name, 0) for name in ("protein", "carbs", "fat")}
+        if components["visualizer"] and any(macros.values()):
+            fig = components["visualizer"].create_nutrition_pie_chart(macros)
+            st.plotly_chart(fig, use_container_width=True)
 
 def show_pdf_analysis(components):
     """PDF analysis page"""

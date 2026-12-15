@@ -25,6 +25,10 @@ The results appear in five tabs:
 2. The vision model lists the foods.
 3. Each food is categorised by a local TF-IDF + random-forest classifier and matched against a built-in per-100 g nutrient table to produce totals.
 
+**Meal text analysis**
+
+Type a free-text meal description, such as "grilled chicken 200g with rice". It goes through the same food-extraction prompt and reference nutrient table as the photo flow, and the app shows totals and a macronutrient chart.
+
 **Key entry and BMI**
 
 * The API key can be pasted into a field at the top of the page at runtime.
@@ -84,13 +88,19 @@ Run the app:
 streamlit run app.py                # http://localhost:8501
 ```
 
+To turn a whole diary into structured JSON from the command line, run:
+
+```bash
+python diary_extractor.py JockeyDiaries230725.pdf --out diary.json --dpi 200
+```
+
 `python run_app.py` installs the requirements and starts the server on port 8501 in one step. `python test_system.py` smoke-checks the configuration, classifier and analyzer modules.
 
 ## Project Structure
 
 | File | Purpose |
 |---|---|
-| `app.py` | Streamlit pages: PDF analysis, image recognition, settings |
+| `app.py` | Streamlit pages: PDF analysis, image recognition, text analysis, settings |
 | `pdf_processor.py` | Page rendering, per-page OCR and food analysis, aggregation |
 | `ocr_processor.py` | OpenAI vision client and prompts |
 | `food_classifier.py` | Food-category classifier and reference nutrient table |

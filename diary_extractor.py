@@ -117,8 +117,7 @@ class DiaryExtractor:
 
         for idx, img in enumerate(images, start=1):
             corrected_img = self._ensure_landscape(img)
-            # Prefer ocrmypdf for OCR if available
-            raw = self.ocr.extract_text_from_image(corrected_img, language=self.language, prefer_ocrmypdf=True)
+            raw = self.ocr.extract_text_from_image(corrected_img, language=self.language)
             structured = self._llm_clean_and_structure(raw, corrected_img)
             page_results.append({
                 "page": idx,
@@ -126,7 +125,7 @@ class DiaryExtractor:
                 "structured": structured
             })
 
-        # 合并页级结构
+        # Merge page-level entries
         merged_entries: List[Dict[str, Any]] = []
         for r in page_results:
             s = r.get("structured") or {}

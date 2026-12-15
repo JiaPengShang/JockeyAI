@@ -7,7 +7,23 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
 import pickle
 import json
+import re
 from config import FOOD_CATEGORIES
+
+
+def quantity_in_grams(quantity, default=100.0):
+    """Return a quantity in grams.
+
+    Accepts numbers and strings such as "200g", "150 grams" or "1.5 kg".
+    Anything else (e.g. "1 cup") falls back to a 100 g serving.
+    """
+    if isinstance(quantity, (int, float)):
+        return float(quantity)
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?)\b", str(quantity), re.IGNORECASE)
+    if not match:
+        return default
+    value = float(match.group(1))
+    return value * 1000 if match.group(2).lower().startswith("k") else value
 
 class FoodClassifier:
     def __init__(self):
@@ -141,9 +157,10 @@ class FoodClassifier:
         best_match = None
         best_score = 0
         
+        name = str(food_name).lower()
         for food in nutrition_database.keys():
-            if food_name in food or food in food_name:
-                score = len(set(food_name) & set(food)) / len(set(food_name) | set(food))
+            if name in food or food in name:
+                score = len(set(name) & set(food)) / len(set(name) | set(food))
                 if score > best_score:
                     best_score = score
                     best_match = food
@@ -151,7 +168,7 @@ class FoodClassifier:
         if best_match and best_score > 0.3:
             nutrition = nutrition_database[best_match].copy()
             # Adjust nutrition values based on quantity
-            ratio = quantity / 100
+            ratio = quantity_in_grams(quantity) / 100
             for key in nutrition:
                 nutrition[key] = round(nutrition[key] * ratio, 2)
             return nutrition
