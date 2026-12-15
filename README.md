@@ -36,6 +36,29 @@ Type a free-text meal description, such as "grilled chicken 200g with rice". It 
 
 Nutrient values from the diary pipeline are model estimates, not database lookups. Treat them as approximate guidance, not dietary advice.
 
+## Jockey-specific nutrition logic
+
+Jockeys ride at a fixed weight, so the targets and advice aim to hold weight down without losing strength.
+
+**Daily target profiles**
+
+`config.py` defines two profiles, selectable in the sidebar:
+
+| Profile | Calories | Protein | Carbohydrate | Fat | Fibre |
+|---|---|---|---|---|---|
+| Weight Management | 2000 kcal | 120 g | 200 g | 60 g | 25 g |
+| Energy Boost | 2500 kcal | 150 g | 300 g | 80 g | 30 g |
+
+**Weight**
+
+* The sidebar calculates BMI from weight and height and labels it: underweight below 18.5, normal below 24, overweight below 28, obese above that.
+* `nutrition_analyzer.py` adds racing-weight guidance: keep BMI between 18.5 and 22, avoid rapid weight loss, and monitor weight regularly.
+
+**Diet advice**
+
+* The diary advice tab checks each macronutrient's share of total energy: protein 10–35 %, fat 15–35 %, carbohydrate 40–65 %. It also reports food variety and the mix of food categories.
+* `nutrition_analyzer.py` adds jockey-specific recommendations: control total calories, keep protein up to maintain muscle, avoid high-fat food before races, stay hydrated, and eat smaller meals rather than one large one.
+
 ## Architecture
 
 ```
