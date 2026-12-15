@@ -231,7 +231,7 @@ def show_target_comparison(components, totals, target_type, days=None):
         if days:
             row["Status"] = data["status"]
         rows.append(row)
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     if days:
         advice = analyzer.generate_recommendations({"total_nutrition": totals}, target_type)
@@ -255,7 +255,7 @@ def show_image_recognition(components, target_type="Weight Management"):
     if uploaded_file is not None:
         # Display image
         image = Image.open(uploaded_file)
-        st.image(image, caption="Uploaded Image", use_column_width=True)
+        st.image(image, caption="Uploaded Image", width="stretch")
         
         # OCR processing
         if st.button("Start Recognition", type="primary"):
@@ -355,7 +355,7 @@ def show_text_analysis(components, target_type="Weight Management"):
         macros = {name.capitalize(): totals.get(name, 0) for name in ("protein", "carbs", "fat")}
         if components["visualizer"] and any(macros.values()):
             fig = components["visualizer"].create_nutrition_pie_chart(macros)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         
         show_target_comparison(components, totals, target_type)
 
@@ -481,7 +481,7 @@ def show_pdf_analysis(components, target_type="Weight Management"):
                         
                         # Create DataFrame for better display
                         foods_df = pd.DataFrame(pdf_result['all_foods'])
-                        st.dataframe(foods_df, use_container_width=True)
+                        st.dataframe(foods_df, width="stretch")
                         
                         # Show food details
                         st.subheader("🍽️ Food Details")
@@ -526,7 +526,7 @@ def show_pdf_analysis(components, target_type="Weight Management"):
                             "Fat": total_nutrition['fat'] * 9  # 9 kcal/g
                         }
                         fig = components["visualizer"].create_nutrition_pie_chart(nutrition_data)
-                        st.plotly_chart(fig, use_container_width=True)
+                        st.plotly_chart(fig, width="stretch")
                     
                     show_target_comparison(components, total_nutrition, target_type, days=diary_days)
                 
@@ -547,7 +547,7 @@ def show_pdf_analysis(components, target_type="Weight Management"):
                         if components["visualizer"]:
                             try:
                                 fig = components["visualizer"].create_food_category_pie_chart(food_categories)
-                                st.plotly_chart(fig, use_container_width=True)
+                                st.plotly_chart(fig, width="stretch")
                                 st.success("✅ Pie chart generated successfully!")
                             except Exception as e:
                                 st.error(f"❌ Failed to generate pie chart: {str(e)}")
@@ -629,7 +629,7 @@ def show_nutrition_analysis(components, target_type):
     
     if components["visualizer"]:
         fig = components["visualizer"].create_nutrition_chart(sample_data)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 def show_trend_analysis(components):
     """Trend analysis page"""
@@ -658,7 +658,7 @@ def show_trend_analysis(components):
                      xaxis_title="Date",
                      yaxis_title="Calories (kcal)")
     
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 def show_settings():
     """Settings page"""
